@@ -1,45 +1,38 @@
-# Sanders-Revived Local Manifests
+# AOSPA Sanders Revived Local Manifest
 
-This repository contains the local manifests for building LineageOS (or other AOSP-based ROMs) for the Motorola G5s Plus (sanders).
+This repository overrides the Sanders build sources with organization-maintained `calcite` branches, including `vendor/aospa`, `build/make`, `device/qcom/common`, `frameworks/native`, Settings, NFC, `mkbootimg`, and `vendor/qcom/common`. Device-specific source changes are kept in those repositories instead of a local patch stack.
+
+Sanders device, kernel, Motorola vendor, QCOM HAL, and hardware repositories are managed by AOSPA's `barista` (`vendor/aospa/products/sanders/beans.xml`).
 
 ## How to use
 
-1. Initialize your ROM source tree (e.g. LineageOS 24.0).
+1. Initialize the AOSPA `calcite` source tree:
    ```bash
-   repo init -u https://github.com/LineageOS/android.git -b lineage-24.0 --git-lfs --depth=1
+   repo init -u https://github.com/AOSPA/manifest.git -b calcite --git-lfs
    ```
 
 2. Clone this manifest repository into `.repo/local_manifests`:
    ```bash
-   git clone https://github.com/Sanders-Revived/manifest.git -b 17.0-4.9 .repo/local_manifests
+   git clone https://github.com/AOSPA-Sanders-Revived/local_manifest.git -b calcite .repo/local_manifests
    ```
 
-3. Sync the repositories:
+3. Sync the base repositories and organization overrides:
    ```bash
-   repo sync -c -j$(nproc --all) --force-sync --no-clone-bundle --no-tags
+   repo sync --current-branch --force-sync --no-tags -j$(nproc --all)
    ```
 
-4. Apply all required patches:
+4. Sync the Sanders projects listed in `beans.xml`:
    ```bash
-   for patch in $(find .repo/local_manifests -name "*.patch" | sort); do git -C "$(dirname "${patch#.repo/local_manifests/}")" am "$PWD/$patch"; done
+   python3 vendor/aospa/build/tools/barista.py aospa_sanders
    ```
-   *(Or individually)*:
+
+5. Build:
    ```bash
-   git -C build/make am "$PWD"/.repo/local_manifests/build/make/*.patch
-   git -C vendor/lineage am "$PWD"/.repo/local_manifests/vendor/lineage/*.patch
-   git -C system/tools/mkbootimg am "$PWD"/.repo/local_manifests/system/tools/mkbootimg/*.patch
+   ./rom-build.sh sanders -t user
    ```
-
-   The same patch loop also integrates the native NFC tag presence delay:
-   `packages/modules/Nfc/0001-nfcnci-make-tag-presence-delay-configurable.patch`
-   and
-   `packages/apps/Settings/0002-settings-add-nfc-tag-presence-delay-control.patch`.
-   It defaults to 1000 ms and exposes the delay under NFC and payments settings.
-
-5. Set up the build environment and start building!
+   *(Or manually)*:
    ```bash
    source build/envsetup.sh
-   breakfast sanders user
-   m bacon
+   lunch aospa_sanders-user
+   m otapackage
    ```
-
